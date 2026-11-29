@@ -298,11 +298,25 @@
   };
 
   const BACKYARDS = {
-    kebun:  { id: 'kebun',  name: '🌴 Kebun Kelapa & Pisang', cost: { dinar: 18, papan: 1 }, desc: '+Buah-buahan tropika (kepelbagaian makanan).' },
-    ayam:   { id: 'ayam',   name: '🐓 Reban Ayam Kampung',    cost: { dinar: 22, papan: 2 }, desc: '+Daging Ayam kampung segar & ayam 3D.' },
-    tenun:  { id: 'tenun',  name: '🧵 Bengkel Tukang Tenun',  cost: { dinar: 30, papan: 3 }, desc: 'Menenun Kain & Songket untuk keperluan pakaian rakyat.' },
-    pandai: { id: 'pandai', name: '🗡️ Pandai Besi & Keris',   cost: { dinar: 35, papan: 3 }, desc: 'Menempa Jongkong Besi menjadi Keris & Tombak.' }
+    kebun:  { id: 'kebun',  name: '🌴 Kebun Kelapa & Pisang', cost: { dinar: 18, papan: 1 }, input: null,         desc: '+2 Buah tropika setiap 11s (tanpa bahan mentah).' },
+    ayam:   { id: 'ayam',   name: '🐓 Reban Ayam Kampung',    cost: { dinar: 22, papan: 2 }, input: { padi: 1 },  desc: 'Guna 1 🌾 Padi → hasilkan +2 🐓 Ayam setiap 11s.' },
+    tenun:  { id: 'tenun',  name: '🧵 Bengkel Tukang Tenun',  cost: { dinar: 30, papan: 3 }, input: { dinar: 2 }, desc: 'Guna 2 🪙 Dinar (benang) → hasilkan +1 🧵 Kain setiap 11s.' },
+    pandai: { id: 'pandai', name: '🗡️ Pandai Besi & Keris',   cost: { dinar: 35, papan: 3 }, input: { besi: 1 },  desc: 'Guna 1 ⛓️ Jongkong Besi → tempa +2 🗡️ Senjata setiap 11s.' }
   };
+
+  function getBackyardInputStatus(b) {
+    if (!b || !b.backyard) return { active: false, reason: '' };
+    if (b.backyardPaused) return { active: false, reason: '⏸️ Dijeda secara manual oleh Tok Ketua.' };
+    const bk = BACKYARDS[b.backyard];
+    if (!bk || !bk.input) return { active: true, reason: '✅ Aktif menghasilkan sumber.' };
+    const labels = { besi: '⛓️ Jongkong Besi', padi: '🌾 Padi', dinar: '🪙 Dinar Emas' };
+    for (const [resKey, need] of Object.entries(bk.input)) {
+      if ((state.res[resKey] || 0) < need) {
+        return { active: false, reason: `⏸️ Dijeda: Kekurangan ${labels[resKey] || resKey} (Perlu ${need}).` };
+      }
+    }
+    return { active: true, reason: '✅ Aktif bekerja.' };
+  }
 
   // ============================================================================
   // 2. PEMBANTU UI & BUNYI SINTESIS WEB AUDIO
@@ -989,6 +1003,7 @@
       forge.position.set(-0.65, 0.35, 0); holder.add(forge);
       const fire = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.45), MATS.fireGlow);
       fire.position.set(-0.65, 0.75, 0); holder.add(fire);
+      building.forgeFire = fire;
       const anvil = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.38, 0.28), MATS.kerbau);
       anvil.position.set(0.55, 0.2, 0); holder.add(anvil);
     }
@@ -1373,27 +1388,27 @@
 
       // Pengeluaran Bangunan & Laman Rumah
       for (const b of state.buildings) {
-        // Animasi ayam di laman belakang
-        if (b.chickens) {
-          b.chickens.forEach((ch, idx) => {
-            ch.position.y = 0.16 + Math.abs(Math.sin(performance.now() * 0.006 + idx)) * 0.08;
-          });
+        // Pengeluaran Laman Belakang Rumah (Auto-Pause jika kurang bahan atau dijeda manual)
+        const bkStatus = (b.type === 'rumah' && b.backyard) ? getBackyardInputStatus(b) : null;
+        if (b.forgeFire) {
+          b.forgeFire.visible = !!(bkStatus && bkStatus.active);
         }
-
-        // Pengeluaran Laman Belakang Rumah (Pasif)
-        if (b.type === 'rumah' && b.backyard) {
+        if (b.type === 'rumah' && b.backyard && bkStatus.active) {
           b.workTimer = (b.workTimer || 0) + simDt;
           if (b.workTimer >= 11) {
             b.workTimer = 0;
+            const bk = BACKYARDS[b.backyard];
+            if (bk.input) {
+              for (const [resKey, need] of Object.entries(bk.input)) {
+                state.res[resKey] -= need;
+              }
+            }
             if (b.backyard === 'kebun') state.res.buah += 2;
             else if (b.backyard === 'ayam') state.res.ayam += 2;
             else if (b.backyard === 'tenun') state.res.kain += 1;
-            else if (b.backyard === 'pandai' && state.res.besi >= 1) {
-              state.res.besi -= 1; state.res.senjata += 2;
-            }
+            else if (b.backyard === 'pandai') state.res.senjata += 2;
           }
         }
-
         if (b.assigned <= 0) continue;
         b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
 
@@ -2306,8 +2321,20 @@
       if (b.type === 'rumah') {
         if (b.backyard) {
           const bk = BACKYARDS[b.backyard];
-          html += `<div class="bg-emerald-950/50 border border-emerald-400/40 p-2.5 rounded-xl text-emerald-200">
-            Laman Belakang Aktif:<br><b class="text-sm">${bk.name}</b><br><span class="text-[11px] opacity-85">${bk.desc}</span>
+          const st = getBackyardInputStatus(b);
+          const pct = Math.min(100, Math.round(((b.workTimer || 0) / 11) * 100));
+          html += `<div class="p-2.5 rounded-xl border ${st.active ? 'bg-emerald-950/50 border-emerald-400/40 text-emerald-200' : 'bg-amber-950/60 border-amber-400/50 text-amber-200'}">
+            <div class="flex items-center justify-between gap-2">
+              <b class="text-sm">${bk.name}</b>
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${st.active ? 'bg-emerald-500/25 text-emerald-200' : 'bg-rose-500/30 text-rose-200'}">
+                ${st.active ? `Aktif (${pct}%)` : '⏸️ Dijeda'}
+              </span>
+            </div>
+            <div class="text-[11px] opacity-90 mt-1">${bk.desc}</div>
+            <div class="text-[11px] font-semibold mt-1.5 ${st.active ? 'text-emerald-300' : 'text-rose-300'}">${st.reason}</div>
+            <button onclick="toggleBackyardPause(${b.id})" class="w-full mt-2 py-1.5 rounded-lg font-bold text-[11px] ${b.backyardPaused ? 'emerald-btn' : 'bg-stone-800 border border-amber-400/40 text-amber-200'}">
+              ${b.backyardPaused ? '▶️ Sambung Operasi Laman' : '⏸️ Jeda Laman (Jimat Sumber)'}
+            </button>
           </div>`;
         } else {
           html += `<div class="font-bold text-amber-300 pt-1">Pilih Naik Taraf Laman Rumah:</div><div class="space-y-1.5">`;
@@ -2341,7 +2368,14 @@
     updateHUD();
     saveGameToStorage(false);
   }
-
+function toggleBackyardPause(bldId) {
+    const b = state.buildings.find(x => x.id === bldId);
+    if (!b || !b.backyard) return;
+    b.backyardPaused = !b.backyardPaused;
+    showToast(b.backyardPaused ? '⏸️ Laman rumah dijeda sementara.' : '▶️ Laman rumah disambung semula.', 'info');
+    renderInspectorBody(b);
+    saveGameToStorage(false);
+  }
   function buyExtraOx(bldId) {
     if (state.oxen.length >= 6) { showToast('Kandang sudah mencapai had maksimum 6 ekor Kerbau.', 'info'); return; }
     if (state.res.dinar < 35) { SoundFX.error(); showToast('Perlukan 35 Dinar Emas untuk membeli Kerbau.', 'danger'); return; }
