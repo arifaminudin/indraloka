@@ -306,13 +306,13 @@
 
   function getBackyardInputStatus(b) {
     if (!b || !b.backyard) return { active: false, reason: '' };
-    if (b.backyardPaused) return { active: false, reason: '⏸️ Dijeda secara manual oleh Tok Ketua.' };
+    if (b.backyardPaused) return { active: false, reason: '⏸️ Dihentikan sementara oleh Tok Ketua.' };
     const bk = BACKYARDS[b.backyard];
     if (!bk || !bk.input) return { active: true, reason: '✅ Aktif menghasilkan sumber.' };
     const labels = { besi: '⛓️ Jongkong Besi', padi: '🌾 Padi', dinar: '🪙 Dinar Emas' };
     for (const [resKey, need] of Object.entries(bk.input)) {
       if ((state.res[resKey] || 0) < need) {
-        return { active: false, reason: `⏸️ Dijeda: Kekurangan ${labels[resKey] || resKey} (Perlu ${need}).` };
+        return { active: false, reason: `⏸️ Berhenti: Kekurangan ${labels[resKey] || resKey} (Perlu ${need}).` };
       }
     }
     return { active: true, reason: '✅ Aktif bekerja.' };
@@ -2327,13 +2327,13 @@
             <div class="flex items-center justify-between gap-2">
               <b class="text-sm">${bk.name}</b>
               <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${st.active ? 'bg-emerald-500/25 text-emerald-200' : 'bg-rose-500/30 text-rose-200'}">
-                ${st.active ? `Aktif (${pct}%)` : '⏸️ Dijeda'}
+                ${st.active ? `Aktif (${pct}%)` : '⏸️ Berhenti'}
               </span>
             </div>
             <div class="text-[11px] opacity-90 mt-1">${bk.desc}</div>
             <div class="text-[11px] font-semibold mt-1.5 ${st.active ? 'text-emerald-300' : 'text-rose-300'}">${st.reason}</div>
             <button onclick="toggleBackyardPause(${b.id})" class="w-full mt-2 py-1.5 rounded-lg font-bold text-[11px] ${b.backyardPaused ? 'emerald-btn' : 'bg-stone-800 border border-amber-400/40 text-amber-200'}">
-              ${b.backyardPaused ? '▶️ Sambung Operasi Laman' : '⏸️ Jeda Laman (Jimat Sumber)'}
+              ${b.backyardPaused ? '▶️ Sambung Operasi Laman' : '⏸️ Berhenti Seketika (Jimat Sumber)'}
             </button>
           </div>`;
         } else {
@@ -2372,7 +2372,7 @@ function toggleBackyardPause(bldId) {
     const b = state.buildings.find(x => x.id === bldId);
     if (!b || !b.backyard) return;
     b.backyardPaused = !b.backyardPaused;
-    showToast(b.backyardPaused ? '⏸️ Laman rumah dijeda sementara.' : '▶️ Laman rumah disambung semula.', 'info');
+    showToast(b.backyardPaused ? '⏸️ Operasi laman rumah dihentikan sementara.' : '▶️ Operasi laman rumah disambung semula.', 'info');
     renderInspectorBody(b);
     saveGameToStorage(false);
   }
