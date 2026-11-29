@@ -117,7 +117,7 @@
           <span>👑</span><span id="hud-rank">Tok Ketua</span>
         </button>
         <button id="pill-dinar" onclick="toggleCategoryDrawer('dinar')" class="hud-pill">
-          <span>🪙</span><span id="hud-dinar">120</span>
+          <span>🪙</span><span id="hud-dinar">130</span>
         </button>
         <button id="pill-food" onclick="toggleCategoryDrawer('food')" class="hud-pill">
           <span>🍚</span><span id="hud-food">0</span>
@@ -129,7 +129,7 @@
           <span>⚒️</span><span id="hud-ind">0</span>
         </button>
         <button id="pill-pop" onclick="toggleCategoryDrawer('pop')" class="hud-pill">
-          <span>😊</span><span id="hud-pop">3/4 · 65%</span>
+          <span>😊</span><span id="hud-pop">3/4 · 68%</span>
         </button>
       </div>
 
@@ -317,7 +317,8 @@
     }
     return { active: true, reason: '✅ Aktif bekerja.' };
   }
-function getBuildingWorkStatus(b) {
+
+  function getBuildingWorkStatus(b) {
     if (b.paused) return { active: false, label: '⏸️ Berhenti', reason: '⏸️ Dihentikan sementara oleh Tok Ketua (pekerja dibebaskan).' };
     if (b.maxWorkers > 0 && b.assigned <= 0) return { active: false, label: '⚠️ Tiada Pekerja', reason: '⚠️ Semua keluarga sedang bertugas di tempat lain.' };
     if (b.type === 'pembalak' && (b.localLogs || 0) >= 6) {
@@ -328,6 +329,7 @@ function getBuildingWorkStatus(b) {
     }
     return { active: true, label: '✅ Aktif', reason: '✅ Aktif bekerja.' };
   }
+
   // ============================================================================
   // 2. PEMBANTU UI & BUNYI SINTESIS WEB AUDIO
   // ============================================================================
@@ -672,7 +674,7 @@ function getBuildingWorkStatus(b) {
         if (BRIDGES.some(b => Math.abs(z - b.z) < 4.5 && Math.abs(x - getRiverCenterX(z)) < 16)) continue;
         if (getOreHillAt(x, z) && y > 3.5) continue;
         const isPalm = z > 48 || Math.abs(x - getRiverCenterX(z)) < getRiverHalfWidth(z) + 4.5;
-        if (!isPalm && x > -22 && x < 28 && Math.abs(z) < 35 && rand() < 0.58) continue; // Lapang sedikit di lembah tengah
+        if (!isPalm && x > -22 && x < 28 && Math.abs(z) < 35 && rand() < 0.58) continue;
         treeData.push({ x: +x.toFixed(1), z: +z.toFixed(1), s: +(0.78 + rand() * 0.55).toFixed(2), t: isPalm ? 1 : 0, alive: 1 });
       }
     }
@@ -768,7 +770,6 @@ function getBuildingWorkStatus(b) {
       const lv = rankLevel || 1;
       const stiltH = 0.9 + lv * 0.18;
       const w = 3.2 + lv * 0.65, d = 2.8 + lv * 0.45;
-      // Tiang seri
       for (const sx of [-w/2 + 0.3, 0, w/2 - 0.3]) {
         for (const sz of [-d/2 + 0.3, d/2 - 0.3]) {
           const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, stiltH, 0.22), MATS.woodDark);
@@ -788,13 +789,11 @@ function getBuildingWorkStatus(b) {
       addSilangGunting(g, (w + 0.4) / 2 + 0.35, stiltH + 2.85 + lv * 0.28, lv >= 3 ? MATS.gold : MATS.woodDark);
 
       if (lv >= 3) {
-        // Bumbung bertingkat / tanduk Balai Rong Seri
         const topRoof = createGableRoof(d * 0.58, w * 0.62, 1.15, lv >= 4 ? MATS.roofRed : MATS.gold, 0.35);
         topRoof.rotation.y = Math.PI / 2;
         topRoof.position.y = stiltH + 2.45 + lv * 0.15;
         g.add(topRoof);
       }
-      // Tangga & Panji
       for (let i = 0; i < 4; i++) {
         const st = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.28), MATS.woodWarm);
         st.position.set(0, stiltH - 0.22 - i * 0.22, d / 2 + 0.35 + i * 0.24);
@@ -870,7 +869,6 @@ function getBuildingWorkStatus(b) {
     }
 
     if (type === 'lesung') {
-      // Jelapang padi bertiang + lesung kayu di hadapan
       for (const sx of [-1.0, 1.0]) for (const sz of [-0.9, 0.9]) {
         const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.9, 6), MATS.woodDark);
         p.position.set(sx, 0.45, sz - 0.4); g.add(p);
@@ -880,7 +878,6 @@ function getBuildingWorkStatus(b) {
       const roof = createGableRoof(2.0, 2.5, 1.15, MATS.thatch, 0.35);
       roof.rotation.y = Math.PI / 2; roof.position.set(0, 2.1, -0.4); g.add(roof);
       addSilangGunting(g, 1.5, 3.25);
-      // Lesung & alu
       const mortar = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.36, 0.55, 8), MATS.woodDark);
       mortar.position.set(0, 0.28, 1.35); mortar.castShadow = true; g.add(mortar);
       const pestle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.25, 6), MATS.woodWarm);
@@ -903,7 +900,6 @@ function getBuildingWorkStatus(b) {
     }
 
     if (type === 'parit') {
-      // Parit saliran panjang + tambak kayu
       const bermL = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.32, 0.55), MATS.woodDark);
       bermL.position.set(0, 0.16, -0.85); g.add(bermL);
       const bermR = bermL.clone(); bermR.position.z = 0.85; g.add(bermR);
@@ -915,7 +911,6 @@ function getBuildingWorkStatus(b) {
     }
 
     if (type === 'relau') {
-      // Relau bata Sungai Batu + cerobong & bara besi
       const pad = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.25, 3.6), MATS.stone);
       pad.position.y = 0.12; g.add(pad);
       const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.25, 2.3, 9), MATS.brick);
@@ -932,7 +927,6 @@ function getBuildingWorkStatus(b) {
     }
 
     if (type === 'jeti') {
-      // Bangsal pangkalan + pelantar jeti memanjang ke hadapan (+Z ke arah air)
       const hut = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.25, 1.8), MATS.woodWarm);
       hut.position.set(0, 1.0, -1.1); hut.castShadow = true; g.add(hut);
       const roof = createGableRoof(1.8, 2.4, 0.95, MATS.thatch, 0.35);
@@ -956,13 +950,11 @@ function getBuildingWorkStatus(b) {
       r1.rotation.y = Math.PI / 2; r1.position.y = ST + 1.42; g.add(r1);
       const r2 = createGableRoof(1.5, 1.8, 0.85, MATS.gold, 0.3);
       r2.rotation.y = Math.PI / 2; r2.position.y = ST + 2.15; g.add(r2);
-      // Beduk
       const beduk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.75, 8), MATS.woodDark);
       beduk.rotation.z = Math.PI / 2; beduk.position.set(1.35, ST + 0.45, 1.35); g.add(beduk);
       return g;
     }
 
-    // Bangunan kerja umum (Gudang, Pembalak, Gergaji, Kandang, Lombong, Nelayan, Pasar)
     const isMarket = type === 'pasar';
     const baseW = 2.8, baseD = 2.3;
     const body = new THREE.Mesh(new THREE.BoxGeometry(baseW, 1.35, baseD), isMarket ? MATS.woodWarm : MATS.woodDark);
@@ -1045,7 +1037,6 @@ function getBuildingWorkStatus(b) {
       new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
     );
     ring.position.y = 0.15;
-    // Anak panah arah hadapan (+Z)
     const arrow = new THREE.Mesh(
       new THREE.ConeGeometry(0.45, 1.0, 4).rotateX(Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: 0xfef08a })
@@ -1120,7 +1111,6 @@ function getBuildingWorkStatus(b) {
     prowF.position.set(0, 0.24, 1.95); g.add(prowF);
     const prowB = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.95, 4).rotateX(-Math.PI / 2), MATS.woodDark);
     prowB.position.set(0, 0.24, -1.95); g.add(prowB);
-    // Pengayuh bercaping
     const rower = createVillagerMesh();
     rower.position.set(0, 0.24, -0.55); g.add(rower);
     const cargo = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.46, 0.95), MATS.thatch);
@@ -1155,7 +1145,7 @@ function getBuildingWorkStatus(b) {
       panjiCandidate: null,
       rank: 1,
       year: 1, month: 1, monthProgress: 0,
-      season: 'barat_daya', // 'barat_daya' (kering) | 'timur_laut' (tengkujuh)
+      season: 'barat_daya',
       speed: 1,
       gfxHigh: true,
       selectedTool: 'select',
@@ -1246,7 +1236,7 @@ function getBuildingWorkStatus(b) {
     const cfg = BUILDINGS[type] || { radius: 3.6, workers: 0, name: 'Pusat Wilayah' };
     if (type === 'jeti') {
       const rx = getRiverCenterX(z);
-      rot = Math.atan2(rx - x, 0); // Menghadap terus ke arah air sungai
+      rot = Math.atan2(rx - x, 0);
     }
     const y = Math.max(-0.15, getTerrainHeight(x, z));
     const mesh = createBuildingMesh(type, state.rank);
@@ -1263,6 +1253,7 @@ function getBuildingWorkStatus(b) {
       workTimer: 0, localLogs: extra.localLogs || 0,
       paused: !!extra.paused,
       backyard: extra.backyard || null,
+      backyardPaused: !!extra.backyardPaused,
       oreType: extra.oreType || (getOreHillAt(x, z)?.ore || 'bijihBesi'),
       nearRiver: isNearRiverOrCoast(x, z, 22),
       riseT: extra.skipAnim ? null : 0,
@@ -1334,7 +1325,7 @@ function getBuildingWorkStatus(b) {
   }
 
   function getHousingCapacity() {
-    let beds = 2; // Pondok Tok Ketua muat 2 keluarga awal
+    let beds = 2;
     for (const b of state.buildings) if (b.type === 'rumah') beds += 2;
     return beds;
   }
@@ -1382,13 +1373,11 @@ function getBuildingWorkStatus(b) {
     const simDt = dt * (state.speed || 1);
     const isRain = state.season === 'timur_laut';
 
-    // Langit & kabus licin tanpa ciptaan Color baharu
     scene.background.lerp(isRain ? SKY_RAIN : SKY_CLEAR, Math.min(1, animDt * 1.1));
     scene.fog.density += ((isRain ? 0.0055 : 0.0033) - scene.fog.density) * Math.min(1, animDt * 1.1);
     if (waterMesh) waterMesh.position.y = (isRain ? -0.22 : -0.35) + Math.sin(performance.now() * 0.002) * 0.04;
 
     if (state.phase === 'playing' && simDt > 0) {
-      // Kitaran Bulan (18 saat = 1 bulan pada 1x)
       state.monthProgress += simDt / 18;
       if (state.monthProgress >= 1) {
         state.monthProgress -= 1;
@@ -1397,13 +1386,21 @@ function getBuildingWorkStatus(b) {
 
       const rainFactor = isRain ? 0.72 : 1.0;
 
-      // Pengeluaran Bangunan & Laman Rumah
       for (const b of state.buildings) {
-        // Pengeluaran Laman Belakang Rumah (Auto-Pause jika kurang bahan atau dijeda manual)
         const bkStatus = (b.type === 'rumah' && b.backyard) ? getBackyardInputStatus(b) : null;
+
+        if (b.chickens) {
+          b.chickens.forEach((ch, idx) => {
+            ch.position.y = (bkStatus && bkStatus.active)
+              ? 0.16 + Math.abs(Math.sin(performance.now() * 0.006 + idx)) * 0.08
+              : 0.16;
+          });
+        }
         if (b.forgeFire) {
           b.forgeFire.visible = !!(bkStatus && bkStatus.active);
         }
+
+        // Pengeluaran Laman Belakang Rumah (Auto-Berhenti jika kurang bahan atau dihentikan manual)
         if (b.type === 'rumah' && b.backyard && bkStatus.active) {
           b.workTimer = (b.workTimer || 0) + simDt;
           if (b.workTimer >= 11) {
@@ -1420,36 +1417,37 @@ function getBuildingWorkStatus(b) {
             else if (b.backyard === 'pandai') state.res.senjata += 2;
           }
         }
+
         if (b.assigned <= 0 || b.paused) continue;
 
-if (b.type === 'pembalak') {
-  if ((b.localLogs || 0) < 6) {
-    b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
-    if (b.workTimer >= 8 / rainFactor) {
-      b.workTimer = 0;
-      b.localLogs = (b.localLogs || 0) + 1;
-      updateLogPileVisual(b);
-    }
-  }
-  continue;
-}
+        if (b.type === 'pembalak') {
+          if ((b.localLogs || 0) < 6) {
+            b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
+            if (b.workTimer >= 8 / rainFactor) {
+              b.workTimer = 0;
+              b.localLogs = (b.localLogs || 0) + 1;
+              updateLogPileVisual(b);
+            }
+          }
+          continue;
+        }
 
-if (b.type === 'gergaji') {
-  if ((b.localLogs || 0) >= 1 || state.res.balak >= 1) {
-    b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
-    if (b.workTimer >= 7) {
-      b.workTimer = 0;
-      if ((b.localLogs || 0) >= 1) {
-        b.localLogs -= 1; updateLogPileVisual(b); state.res.papan += 2;
-      } else {
-        state.res.balak -= 1; state.res.papan += 2;
-      }
-    }
-  }
-  continue;
-}
+        if (b.type === 'gergaji') {
+          if ((b.localLogs || 0) >= 1 || state.res.balak >= 1) {
+            b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
+            if (b.workTimer >= 7) {
+              b.workTimer = 0;
+              if ((b.localLogs || 0) >= 1) {
+                b.localLogs -= 1; updateLogPileVisual(b); state.res.papan += 2;
+              } else {
+                state.res.balak -= 1; state.res.papan += 2;
+              }
+            }
+          }
+          continue;
+        }
 
-b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
+        b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
 
         if (b.type === 'sawah' && b.workTimer >= 8.5) {
           b.workTimer = 0;
@@ -1484,7 +1482,6 @@ b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
       if (state.saveTimer >= 20) { state.saveTimer = 0; saveGameToStorage(false); }
     }
 
-    // Kemas kini partikel
     for (let i = particleList.length - 1; i >= 0; i--) {
       const p = particleList[i];
       p.life -= animDt;
@@ -1495,7 +1492,6 @@ b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
       if (p.life <= 0) { scene.remove(p.mesh); particleList.splice(i, 1); }
     }
 
-    // Kemas kini UI dihadkan 4x sesaat supaya ketikan butang sentiasa lekat
     state.uiTimer = (state.uiTimer || 0) + animDt;
     if (state.uiTimer >= 0.25) {
       state.uiTimer = 0;
@@ -1512,11 +1508,9 @@ b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
     state.month++;
     if (state.month > 12) { state.month = 1; state.year++; }
 
-    // Tukar Monsun pada Bulan 4 (Barat Daya) & Bulan 10 (Timur Laut / Tengkujuh)
     if (state.month === 10 && state.season !== 'timur_laut') {
       state.season = 'timur_laut';
       showToast('🌧️ Monsun Timur Laut tiba! Hujan tengkujuh bermula.', 'info');
-      // Semak risiko banjir kilat pada sawah tepi sungai tanpa Parit Saliran
       const vulnerable = state.buildings.filter(b => b.type === 'sawah' && b.nearRiver && !isSawahProtectedByParit(b));
       const protectedSawah = state.buildings.filter(b => b.type === 'sawah' && b.nearRiver && isSawahProtectedByParit(b));
       if (vulnerable.length > 0) {
@@ -1531,7 +1525,6 @@ b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
       showToast('☀️ Monsun Barat Daya tiba! Cuaca cerah untuk menuai & melebur logam.', 'gold');
     }
 
-    // Penggunaan makanan bulanan keluarga
     let need = state.families;
     for (const k of ['beras', 'ikan', 'ayam', 'buah', 'padi']) {
       if (need <= 0) break;
@@ -1541,12 +1534,10 @@ b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
     }
     if (need > 0) showToast('⚠️ Bekalan makanan menyusut! Bina Sawah, Lesung atau Pondok Nelayan.', 'danger');
 
-    // Cukai kecil daripada penduduk
     state.res.dinar += Math.round(state.families * 2);
 
     recalcDaulat();
 
-    // Hijrah masuk keluarga baharu jika Daulat >= 60% dan ada katil kosong
     if (state.daulat >= 60 && state.families < getHousingCapacity()) {
       state.families += 1;
       syncVillagerEntities();
@@ -1556,7 +1547,6 @@ b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
   }
 
   function stepGroundAgent(agent, tx, tz, baseSpeed, dt, isRain) {
-    // Jika perlu seberang sungai, hala ke jambatan terdekat dahulu
     const rx = getRiverCenterX(agent.z);
     const sameSide = (agent.x - rx) * (tx - getRiverCenterX(tz)) >= -2;
     let goalX = tx, goalZ = tz;
@@ -1665,13 +1655,11 @@ b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
         const jetiZ = jeti ? jeti.z : 10;
 
         if (boat.state === 'to_upstream') {
-          // Kumpul hasil hulu (bijih/balak)
           boat.cargoLoaded = true;
           boat.mesh.userData.cargo.visible = true;
           boat.state = 'to_jeti';
           boat.targetZ = jetiZ;
         } else if (boat.state === 'to_jeti') {
-          // Punggah hasil hulu & bawa lebihan jongkong/timah ke kuala selat untuk dagangan
           if (boat.cargoLoaded) {
             const hasMine = state.buildings.some(b => b.type === 'lombong' && b.assigned > 0);
             if (hasMine) state.res.bijihTimah += 1;
@@ -1680,7 +1668,6 @@ b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
           boat.state = 'to_estuary';
           boat.targetZ = 74;
         } else {
-          // Dagangan sungai di muara Selat Indraloka
           let earned = 8;
           if (state.res.timah >= 1) { state.res.timah -= 1; earned += 18; }
           else if (state.res.besi >= 2) { state.res.besi -= 1; earned += 14; }
@@ -1927,7 +1914,6 @@ b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
     document.getElementById('main-footer').classList.remove('hidden');
 
     const pusat = placeBuildingInternal('pusat', x, z, 0);
-    // Cari tapak sesuai bersebelahan untuk Gudang awal
     let gx = x + 7.5, gz = z + 2;
     if (isWaterAt(gx, gz)) gx = x - 7.5;
     placeBuildingInternal('gudang', gx, gz, 0);
@@ -2084,7 +2070,6 @@ b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
     });
     window.addEventListener('keyup', e => { keyState[e.key.toLowerCase()] = false; });
 
-    // Ketik pada Minimap untuk lompat kamera
     const mm = document.getElementById('minimap');
     mm.addEventListener('pointerdown', e => {
       const rect = mm.getBoundingClientRect();
@@ -2329,7 +2314,7 @@ b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
       if (b.type === 'lombong') {
         html += `<div class="bg-black/30 p-2 rounded-xl">Hasil Galian: <b class="text-amber-300">${b.oreType === 'bijihTimah' ? 'Bijih Timah' : 'Bijih Besi'}</b></div>`;
       }
-     if (b.type === 'pembalak' || b.type === 'gergaji') {
+      if (b.type === 'pembalak' || b.type === 'gergaji') {
         const st = getBuildingWorkStatus(b);
         const dur = b.type === 'pembalak' ? (state.season === 'timur_laut' ? 8 / 0.72 : 8) : 7;
         const pct = Math.min(100, Math.round(((b.workTimer || 0) / dur) * 100));
@@ -2408,7 +2393,17 @@ b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
     updateHUD();
     saveGameToStorage(false);
   }
-function toggleBuildingPause(bldId) {
+
+  function toggleBackyardPause(bldId) {
+    const b = state.buildings.find(x => x.id === bldId);
+    if (!b || !b.backyard) return;
+    b.backyardPaused = !b.backyardPaused;
+    showToast(b.backyardPaused ? '⏸️ Operasi laman rumah dihentikan sementara.' : '▶️ Operasi laman rumah disambung semula.', 'info');
+    renderInspectorBody(b);
+    saveGameToStorage(false);
+  }
+
+  function toggleBuildingPause(bldId) {
     const b = state.buildings.find(x => x.id === bldId);
     if (!b) return;
     b.paused = !b.paused;
@@ -2418,6 +2413,7 @@ function toggleBuildingPause(bldId) {
     updateHUD();
     saveGameToStorage(false);
   }
+
   function buyExtraOx(bldId) {
     if (state.oxen.length >= 6) { showToast('Kandang sudah mencapai had maksimum 6 ekor Kerbau.', 'info'); return; }
     if (state.res.dinar < 35) { SoundFX.error(); showToast('Perlukan 35 Dinar Emas untuk membeli Kerbau.', 'danger'); return; }
@@ -2595,7 +2591,6 @@ function toggleBuildingPause(bldId) {
       ctx.fillStyle = '#38bdf8';
       ctx.fillRect(toPx(bx) - 1.5, toPx(boat.z) - 1.5, 3, 3);
     }
-    // Fokus Kamera
     ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.2;
     ctx.strokeRect(toPx(camCtrl.focus.x) - 8, toPx(camCtrl.focus.z) - 8, 16, 16);
   }
@@ -2643,7 +2638,9 @@ function toggleBuildingPause(bldId) {
         boatCount: state.boats.length,
         buildings: state.buildings.map(b => ({
           id: b.id, type: b.type, x: b.x, z: b.z, rot: b.rot,
-          localLogs: b.localLogs || 0, paused: !!b.paused, backyard: b.backyard || null, oreType: b.oreType || 'bijihBesi'
+          localLogs: b.localLogs || 0, paused: !!b.paused,
+          backyard: b.backyard || null, backyardPaused: !!b.backyardPaused,
+          oreType: b.oreType || 'bijihBesi'
         })),
         roads: state.roads.map(r => r.waypoints),
         trees: treeData.map(t => ({ x: t.x, z: t.z, s: t.s, t: t.t, alive: t.alive }))
@@ -2681,8 +2678,10 @@ function toggleBuildingPause(bldId) {
           state.roads.push({ waypoints: rd.waypoints, sampled: rd.sampled });
         }
       }
-      placeBuildingInternal(sb.type, sb.x, sb.z, sb.rot || 0, {
-          id: sb.id, localLogs: sb.localLogs, paused: sb.paused, backyard: sb.backyard, oreType: sb.oreType,
+      for (const sb of data.buildings) {
+        placeBuildingInternal(sb.type, sb.x, sb.z, sb.rot || 0, {
+          id: sb.id, localLogs: sb.localLogs, paused: sb.paused,
+          backyard: sb.backyard, backyardPaused: sb.backyardPaused, oreType: sb.oreType,
           skipAnim: true, skipSpawn: true
         });
       }
