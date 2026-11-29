@@ -317,7 +317,17 @@
     }
     return { active: true, reason: '✅ Aktif bekerja.' };
   }
-
+function getBuildingWorkStatus(b) {
+    if (b.paused) return { active: false, label: '⏸️ Berhenti', reason: '⏸️ Dihentikan sementara oleh Tok Ketua (pekerja dibebaskan).' };
+    if (b.maxWorkers > 0 && b.assigned <= 0) return { active: false, label: '⚠️ Tiada Pekerja', reason: '⚠️ Semua keluarga sedang bertugas di tempat lain.' };
+    if (b.type === 'pembalak' && (b.localLogs || 0) >= 6) {
+      return { active: false, label: '⏸️ Penuh', reason: '⏸️ Berhenti: Timbunan balak penuh (6/6), menunggu Kerbau.' };
+    }
+    if (b.type === 'gergaji' && (b.localLogs || 0) < 1 && state.res.balak < 1) {
+      return { active: false, label: '⏸️ Tiada Balak', reason: '⏸️ Berhenti: Kekurangan Kayu Balak untuk dibelah.' };
+    }
+    return { active: true, label: '✅ Aktif', reason: '✅ Aktif bekerja.' };
+  }
   // ============================================================================
   // 2. PEMBANTU UI & BUNYI SINTESIS WEB AUDIO
   // ============================================================================
@@ -1251,6 +1261,7 @@
       radius: cfg.radius || 3.6,
       assigned: 0, maxWorkers: cfg.workers || 0,
       workTimer: 0, localLogs: extra.localLogs || 0,
+      paused: !!extra.paused,
       backyard: extra.backyard || null,
       oreType: extra.oreType || (getOreHillAt(x, z)?.ore || 'bijihBesi'),
       nearRiver: isNearRiverOrCoast(x, z, 22),
@@ -1313,7 +1324,7 @@
     state.buildings.forEach(b => { b.assigned = 0; });
     for (const t of priority) {
       for (const b of state.buildings) {
-        if (b.type === t && b.maxWorkers > 0 && free > 0) {
+        if (b.type === t && !b.paused && b.maxWorkers > 0 && free > 0) {
           const give = Math.min(free, b.maxWorkers);
           b.assigned = give;
           free -= give;
@@ -1409,8 +1420,36 @@
             else if (b.backyard === 'pandai') state.res.senjata += 2;
           }
         }
-        if (b.assigned <= 0) continue;
-        b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
+        if (b.assigned <= 0 || b.paused) continue;
+
+if (b.type === 'pembalak') {
+  if ((b.localLogs || 0) < 6) {
+    b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
+    if (b.workTimer >= 8 / rainFactor) {
+      b.workTimer = 0;
+      b.localLogs = (b.localLogs || 0) + 1;
+      updateLogPileVisual(b);
+    }
+  }
+  continue;
+}
+
+if (b.type === 'gergaji') {
+  if ((b.localLogs || 0) >= 1 || state.res.balak >= 1) {
+    b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
+    if (b.workTimer >= 7) {
+      b.workTimer = 0;
+      if ((b.localLogs || 0) >= 1) {
+        b.localLogs -= 1; updateLogPileVisual(b); state.res.papan += 2;
+      } else {
+        state.res.balak -= 1; state.res.papan += 2;
+      }
+    }
+  }
+  continue;
+}
+
+b.workTimer = (b.workTimer || 0) + simDt * b.assigned;
 
         if (b.type === 'sawah' && b.workTimer >= 8.5) {
           b.workTimer = 0;
@@ -1424,19 +1463,6 @@
         } else if (b.type === 'nelayan' && b.workTimer >= 8) {
           b.workTimer = 0;
           state.res.ikan += 2;
-        } else if (b.type === 'pembalak' && b.workTimer >= 8 / rainFactor) {
-          b.workTimer = 0;
-          if ((b.localLogs || 0) < 6) {
-            b.localLogs = (b.localLogs || 0) + 1;
-            updateLogPileVisual(b);
-          }
-        } else if (b.type === 'gergaji' && b.workTimer >= 7) {
-          b.workTimer = 0;
-          if ((b.localLogs || 0) >= 1) {
-            b.localLogs -= 1; updateLogPileVisual(b); state.res.papan += 2;
-          } else if (state.res.balak >= 1) {
-            state.res.balak -= 1; state.res.papan += 2;
-          }
         } else if (b.type === 'lombong' && b.workTimer >= 9.5 / rainFactor) {
           b.workTimer = 0;
           state.res[b.oreType || 'bijihBesi'] += 2;
@@ -2303,8 +2329,22 @@
       if (b.type === 'lombong') {
         html += `<div class="bg-black/30 p-2 rounded-xl">Hasil Galian: <b class="text-amber-300">${b.oreType === 'bijihTimah' ? 'Bijih Timah' : 'Bijih Besi'}</b></div>`;
       }
-      if (b.type === 'pembalak' || b.type === 'gergaji') {
-        html += `<div class="bg-black/30 p-2 rounded-xl">Timbunan Balak di Tapak: <b>${b.localLogs || 0} batang</b></div>`;
+     if (b.type === 'pembalak' || b.type === 'gergaji') {
+        const st = getBuildingWorkStatus(b);
+        const dur = b.type === 'pembalak' ? (state.season === 'timur_laut' ? 8 / 0.72 : 8) : 7;
+        const pct = Math.min(100, Math.round(((b.workTimer || 0) / dur) * 100));
+        html += `<div class="p-2.5 rounded-xl border ${st.active ? 'bg-emerald-950/50 border-emerald-400/40 text-emerald-200' : 'bg-amber-950/60 border-amber-400/50 text-amber-200'}">
+          <div class="flex items-center justify-between gap-2">
+            <span>Timbunan Balak: <b>${b.localLogs || 0}${b.type === 'pembalak' ? '/6' : ''} batang</b></span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${st.active ? 'bg-emerald-500/25 text-emerald-200' : 'bg-rose-500/30 text-rose-200'}">
+              ${st.active ? `Aktif (${pct}%)` : st.label}
+            </span>
+          </div>
+          <div class="text-[11px] font-semibold mt-1.5 ${st.active ? 'text-emerald-300' : 'text-rose-300'}">${st.reason}</div>
+          <button onclick="toggleBuildingPause(${b.id})" class="w-full mt-2 py-1.5 rounded-lg font-bold text-[11px] ${b.paused ? 'emerald-btn' : 'bg-stone-800 border border-amber-400/40 text-amber-200'}">
+            ${b.paused ? '▶️ Sambung Operasi' : '⏸️ Berhenti Seketika (Bebaskan Pekerja)'}
+          </button>
+        </div>`;
       }
       if (b.type === 'kandang') {
         html += `<div class="bg-black/30 p-2 rounded-xl flex items-center justify-between">
@@ -2368,12 +2408,14 @@
     updateHUD();
     saveGameToStorage(false);
   }
-function toggleBackyardPause(bldId) {
+function toggleBuildingPause(bldId) {
     const b = state.buildings.find(x => x.id === bldId);
-    if (!b || !b.backyard) return;
-    b.backyardPaused = !b.backyardPaused;
-    showToast(b.backyardPaused ? '⏸️ Operasi laman rumah dihentikan sementara.' : '▶️ Operasi laman rumah disambung semula.', 'info');
+    if (!b) return;
+    b.paused = !b.paused;
+    autoAssignFamilies();
+    showToast(b.paused ? '⏸️ Operasi bangunan dihentikan & pekerja dibebaskan.' : '▶️ Operasi bangunan disambung semula.', 'info');
     renderInspectorBody(b);
+    updateHUD();
     saveGameToStorage(false);
   }
   function buyExtraOx(bldId) {
@@ -2601,7 +2643,7 @@ function toggleBackyardPause(bldId) {
         boatCount: state.boats.length,
         buildings: state.buildings.map(b => ({
           id: b.id, type: b.type, x: b.x, z: b.z, rot: b.rot,
-          localLogs: b.localLogs || 0, backyard: b.backyard || null, oreType: b.oreType || 'bijihBesi'
+          localLogs: b.localLogs || 0, paused: !!b.paused, backyard: b.backyard || null, oreType: b.oreType || 'bijihBesi'
         })),
         roads: state.roads.map(r => r.waypoints),
         trees: treeData.map(t => ({ x: t.x, z: t.z, s: t.s, t: t.t, alive: t.alive }))
@@ -2639,9 +2681,8 @@ function toggleBackyardPause(bldId) {
           state.roads.push({ waypoints: rd.waypoints, sampled: rd.sampled });
         }
       }
-      for (const sb of data.buildings) {
-        placeBuildingInternal(sb.type, sb.x, sb.z, sb.rot || 0, {
-          id: sb.id, localLogs: sb.localLogs, backyard: sb.backyard, oreType: sb.oreType,
+      placeBuildingInternal(sb.type, sb.x, sb.z, sb.rot || 0, {
+          id: sb.id, localLogs: sb.localLogs, paused: sb.paused, backyard: sb.backyard, oreType: sb.oreType,
           skipAnim: true, skipSpawn: true
         });
       }
